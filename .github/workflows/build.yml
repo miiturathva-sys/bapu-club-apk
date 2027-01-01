@@ -8,11 +8,11 @@ on:
       app_name:
         description: "App Name"
         required: true
-        default: "My App"
+        default: "Bapu Club"
       website_url:
         description: "Website URL"
         required: true
-        default: "https://example.com"
+        default: "https://bapuu-club.vercel.app"
       logo_url:
         description: "Logo URL (direct link to PNG/JPG icon)"
         required: false
@@ -34,30 +34,24 @@ jobs:
         run: chmod +x gradlew
 
       - name: Update app_name and website_url in strings.xml
-        if: github.event_name == 'workflow_dispatch'
         run: |
-          APP_NAME="${{ github.event.inputs.app_name }}"
-          WEBSITE_URL="${{ github.event.inputs.website_url }}"
-          
-          # Escape special characters for sed
-          ESCAPED_APP_NAME=$(echo "$APP_NAME" | sed 's/[\&/\]/\\&/g')
-          ESCAPED_WEBSITE_URL=$(echo "$WEBSITE_URL" | sed 's/[\&/\]/\\&/g')
+          APP_NAME="${{ github.event.inputs.app_name || 'Bapu Club' }}"
+          WEBSITE_URL="${{ github.event.inputs.website_url || 'https://bapuu-club.vercel.app' }}"
 
-          sed -i "s|<string name=\"app_name\">.*</string>|<string name=\"app_name\">$ESCAPED_APP_NAME</string>|g" app/src/main/res/values/strings.xml
-          sed -i "s|<string name="website_url">.*</string>|<string name="website_url">$ESCAPED_WEBSITE_URL</string>|g" app/src/main/res/values/strings.xml
+          ESCAPED_APP_NAME=$(printf '%s' "$APP_NAME" | sed 's/[&/\]/\\&/g')
+          ESCAPED_WEBSITE_URL=$(printf '%s' "$WEBSITE_URL" | sed 's/[&/\]/\\&/g')
+
+          sed -i "s|<string name=\"app_name\">.*</string>|<string name=\"app_name\">${ESCAPED_APP_NAME}</string>|g" app/src/main/res/values/strings.xml
+          sed -i "s|<string name=\"website_url\">.*</string>|<string name=\"website_url\">${ESCAPED_WEBSITE_URL}</string>|g" app/src/main/res/values/strings.xml
 
       - name: Download and set app logo
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.logo_url != ''
         run: |
           LOGO_URL="${{ github.event.inputs.logo_url }}"
 
-          # Install ImageMagick for image resizing
           sudo apt-get update && sudo apt-get install -y imagemagick
-
-          # Download the logo image (no forced extension to avoid format detection issues)
           curl -L -o /tmp/logo_original "$LOGO_URL"
 
-          # Resize and copy to each mipmap density directory
           declare -A sizes=(
             ["mipmap-mdpi"]=48
             ["mipmap-hdpi"]=72
@@ -101,4 +95,3 @@ jobs:
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
-          Commit
