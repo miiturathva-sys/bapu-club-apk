@@ -16,7 +16,7 @@ on:
       logo_url:
         description: "Logo URL (direct link to PNG/JPG icon)"
         required: false
-        default: ""
+        default: "https://i.ibb.co/0R5BZTZx/1798775050107.png"
 
 jobs:
   build:
@@ -45,9 +45,8 @@ jobs:
           sed -i "s|<string name=\"website_url\">.*</string>|<string name=\"website_url\">${ESCAPED_WEBSITE_URL}</string>|g" app/src/main/res/values/strings.xml
 
       - name: Download and set app logo
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.logo_url != ''
         run: |
-          LOGO_URL="${{ github.event.inputs.logo_url }}"
+          LOGO_URL="${{ github.event.inputs.logo_url || 'https://i.ibb.co/0R5BZTZx/1798775050107.png' }}"
 
           sudo apt-get update && sudo apt-get install -y imagemagick
           curl -L -o /tmp/logo_original "$LOGO_URL"
@@ -70,7 +69,6 @@ jobs:
           echo "Logo downloaded and resized successfully"
 
       - name: Debug - Verify logo files
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.logo_url != ''
         run: |
           echo "=== Mipmap PNG files ==="
           ls -la app/src/main/res/mipmap-*/ic_launcher*.png || echo "No mipmap PNGs found"
@@ -85,7 +83,6 @@ jobs:
         run: ./gradlew assembleDebug
 
       - name: Debug - Inspect built APK
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.logo_url != ''
         run: |
           echo "=== Mipmap contents in APK ==="
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -i mipmap || echo "No mipmap entries found"
