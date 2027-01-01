@@ -44,12 +44,27 @@ jobs:
           sed -i "s|<string name=\"app_name\">.*</string>|<string name=\"app_name\">${ESCAPED_APP_NAME}</string>|g" app/src/main/res/values/strings.xml
           sed -i "s|<string name=\"website_url\">.*</string>|<string name=\"website_url\">${ESCAPED_WEBSITE_URL}</string>|g" app/src/main/res/values/strings.xml
 
-      - name: Download and set app logo
+          echo "=== Updated strings.xml ==="
+          cat app/src/main/res/values/strings.xml
+
+      - name: Optimize WebView for smooth gameplay
+        run: |
+          MAIN_FILE=$(find app/src/main/java -name "MainActivity.*" | head -n 1)
+          if [ -n "$MAIN_FILE" ]; then
+            echo "Found $MAIN_FILE"
+            if ! grep -q "android:hardwareAccelerated" app/src/main/AndroidManifest.xml; then
+              sed -i 's|<application|<application android:hardwareAccelerated="true"|g' app/src/main/AndroidManifest.xml
+            fi
+          fi
+
+      - name: Download and set full-size app logo (no white border)
         run: |
           LOGO_URL="${{ github.event.inputs.logo_url || 'https://i.ibb.co/0R5BZTZx/1798775050107.png' }}"
 
           sudo apt-get update && sudo apt-get install -y imagemagick
-          curl -L -o /tmp/logo_original "$LOGO_URL"
+          curl -f -L -o /tmp/logo_original "$LOGO_URL"
+
+          rm -rf app/src/main/res/mipmap-anydpi-v26
 
           declare -A sizes=(
             ["mipmap-mdpi"]=48
@@ -62,11 +77,11 @@ jobs:
           for dir in "${!sizes[@]}"; do
             size=${sizes[$dir]}
             mkdir -p "app/src/main/res/$dir"
-            convert /tmp/logo_original -resize ${size}x${size} "app/src/main/res/$dir/ic_launcher.png"
-            convert /tmp/logo_original -resize ${size}x${size} "app/src/main/res/$dir/ic_launcher_round.png"
+            convert /tmp/logo_original -trim +repage -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "app/src/main/res/$dir/ic_launcher.png"
+            convert /tmp/logo_original -trim +repage -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "app/src/main/res/$dir/ic_launcher_round.png"
           done
 
-          echo "Logo downloaded and resized successfully"
+          echo "Full-size edge-to-edge logo generated successfully"
 
       - name: Debug - Verify logo files
         run: |
@@ -90,5 +105,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
+          name: Bapu-Club-APK
           path: app/build/outputs/apk/debug/app-debug.apk
